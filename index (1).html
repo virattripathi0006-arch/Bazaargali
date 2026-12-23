@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>BazaarGali Demo Store</title>
+<meta name="claude:search" content="A demo online shopping store called BazaarGali. You can search products, filter by category, sort by price and add items to a cart. It resembles a typical e-commerce site; no real orders or payments happen.">
+<style>
+:root{--brand:#0f5c4a;--accent:#ffb020;--bg:#f4f6f5;--card:#fff;--ink:#17211e;--mute:#64726d}
+*{box-sizing:border-box;margin:0}
+body{font-family:system-ui,sans-serif;background:var(--bg);color:var(--ink)}
+header{position:sticky;top:0;background:var(--brand);color:#fff;padding:12px;z-index:2}
+.row{display:flex;gap:10px;align-items:center;justify-content:space-between;max-width:1100px;margin:auto}
+h1{font-size:20px}
+input,select,button{font:inherit;border:0;border-radius:8px;padding:9px 12px}
+button{cursor:pointer;background:var(--accent);color:#1d1500;font-weight:600}
+#q{width:100%;max-width:1100px;display:block;margin:10px auto 0}
+main{max-width:1100px;margin:auto;padding:12px}
+.note{font-size:13px;color:var(--mute);margin-bottom:10px}
+.cats{display:flex;gap:8px;overflow-x:auto;margin-bottom:10px}
+.cats button{background:var(--card);white-space:nowrap}
+.cats button.on{background:var(--brand);color:#fff}
+#grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px;margin-top:12px}
+.card{background:var(--card);border-radius:12px;padding:12px;display:flex;flex-direction:column;gap:6px}
+.pic{font-size:56px;text-align:center;background:var(--bg);border-radius:8px;padding:14px}
+.price{font-size:18px;font-weight:700}
+.card button{margin-top:auto}
+dialog{border:0;border-radius:12px;width:min(420px,94vw);padding:16px;color:var(--ink)}
+.line{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:8px 0;border-bottom:1px solid #ddd}
+.line button{padding:4px 11px}
+.foot{display:flex;justify-content:space-between;margin-top:12px}
+</style>
+</head>
+<body>
+<header>
+<div class="row"><h1>🛍️ BazaarGali</h1><button id="open">Cart (<span id="count">0</span>)</button></div>
+<input id="q" type="search" placeholder="Product search karein..." aria-label="Search">
+</header>
+<main>
+<p class="note">Demo store: yahan koi asli order ya payment nahi hota.</p>
+<div class="cats" id="cats"></div>
+<select id="sort" aria-label="Sort"><option value="">Sort: Default</option><option value="low">Price: kam se zyada</option><option value="high">Price: zyada se kam</option></select>
+<div id="grid"></div>
+</main>
+<dialog id="cart"><h2>Aapka Cart</h2><div id="items"></div><h3 id="total"></h3><p id="msg" class="note"></p>
+<div class="foot"><button id="close">Band karein</button><button id="buy">Demo order karein</button></div></dialog>
+<script>
+// Apne products yahan badlein: [naam, category, price, emoji]
+const P=[["Wireless Headphones","Electronics",1499,"🎧"],["Smart Watch","Electronics",2199,"⌚"],["Bluetooth Speaker","Electronics",999,"🔊"],["Cotton T-Shirt","Fashion",399,"👕"],["Running Shoes","Fashion",1299,"👟"],["Backpack","Fashion",899,"🎒"],["Table Lamp","Home",649,"💡"],["Coffee Mug","Home",249,"☕"],["Indoor Plant","Home",349,"🪴"],["Notebook Set","Books",199,"📒"],["Story Book","Books",299,"📚"],["Cricket Bat","Sports",1199,"🏏"]];
+const $=id=>document.getElementById(id),rs=n=>"₹"+n.toLocaleString("en-IN");
+let cat="All",cart={};
+try{cart=JSON.parse(localStorage.getItem("bg-cart"))||{}}catch(e){}
+function grid(){
+ const q=$("q").value.toLowerCase(),s=$("sort").value;
+ const list=P.map((p,i)=>[...p,i]).filter(p=>(cat=="All"||p[1]==cat)&&p[0].toLowerCase().includes(q));
+ if(s)list.sort((a,b)=>s=="low"?a[2]-b[2]:b[2]-a[2]);
+ $("grid").innerHTML=list.map(p=>`<div class="card"><div class="pic">${p[3]}</div><b>${p[0]}</b><span class="price">${rs(p[2])}</span><button data-add="${p[4]}">Add to Cart</button></div>`).join("")||"<p>Koi product nahi mila.</p>";
+}
+function draw(){
+ let n=0,t=0,h="";
+ for(const i in cart){const p=P[i];n+=cart[i];t+=p[2]*cart[i];
+  h+=`<div class="line"><span>${p[3]} ${p[0]}<br>${rs(p[2])}</span><span><button data-dec="${i}" aria-label="Kam">−</button> ${cart[i]} <button data-add="${i}" aria-label="Zyada">+</button></span></div>`}
+ $("count").textContent=n;$("items").innerHTML=h||"<p>Cart khali hai.</p>";$("total").textContent="Total: "+rs(t);
+ try{localStorage.setItem("bg-cart",JSON.stringify(cart))}catch(e){}
+}
+$("cats").innerHTML=["All",...new Set(P.map(p=>p[1]))].map(c=>`<button data-cat="${c}" class="${c=="All"?"on":""}">${c}</button>`).join("");
+document.addEventListener("click",e=>{
+ const b=e.target.closest("button");if(!b)return;const d=b.dataset;
+ if(d.add){cart[d.add]=(cart[d.add]||0)+1;$("msg").textContent="";draw()}
+ if(d.dec){if(--cart[d.dec]<1)delete cart[d.dec];draw()}
+ if(d.cat){cat=d.cat;document.querySelectorAll("[data-cat]").forEach(x=>x.classList.toggle("on",x==b));grid()}
+});
+$("q").oninput=$("sort").onchange=grid;
+$("open").onclick=()=>$("cart").showModal();
+$("close").onclick=()=>$("cart").close();
+$("buy").onclick=()=>{if(!Object.keys(cart).length)return;cart={};draw();$("msg").textContent="Demo order ho gaya! Koi payment nahi hua."};
+grid();draw();
+</script>
+</body>
+</html>
